@@ -154,6 +154,16 @@ struct ComplainRequest
     uint8 spamType;
 };
 
+struct SubmitComplainRequest
+{
+    float positionX;
+    float positionY;
+    float positionZ;
+    uint32 mapId;
+    float orientation;
+    std::string note;
+};
+
 struct TimeSyncRequest
 {
     uint32 counter;
@@ -473,6 +483,38 @@ ComplainRequest ReadComplainRequest(WorldPacket& recvData)
             break;
     }
 
+    return request;
+}
+
+SubmitComplainRequest ReadSubmitComplainRequest(WorldPacket& recvData)
+{
+    SubmitComplainRequest request = SubmitComplainRequest();
+
+    if (recvData.size() < 20)
+    {
+        recvData.rfinish();
+        return request;
+    }
+
+    recvData >> request.positionX;
+    recvData >> request.positionY;
+    recvData >> request.positionZ;
+    recvData >> request.mapId;
+    recvData >> request.orientation;
+
+    // The report body follows a compact client header. Find the readable note
+    // defensively so bad or variant payloads cannot desync the session reader.
+    for (size_t i = recvData.rpos(); i + 5 <= recvData.size(); ++i)
+    {
+        if (recvData[i] == 'T' && recvData[i + 1] == 'y' && recvData[i + 2] == 'p' && recvData[i + 3] == 'e' && recvData[i + 4] == ':')
+        {
+            recvData.rpos(i);
+            recvData >> request.note;
+            break;
+        }
+    }
+
+    recvData.rfinish();
     return request;
 }
 
@@ -2006,6 +2048,16 @@ void WorldSession::HandleComplainOpcode(WorldPacket& recvData)
     SendPacket(&data);
 
     SF_LOG_DEBUG("network", "REPORT SPAM: type %u, guid %u, unk1 %u, unk2 %u, unk3 %u, unk4 %u, message %s", request.spamType, GUID_LOPART(request.spammerGuid), request.unk1, request.unk2, request.unk3, request.unk4, request.description.c_str());
+}
+
+void WorldSession::HandleSubmitComplainOpcode(WorldPacket& recvData)
+{
+    SF_LOG_DEBUG("network", "WORLD: CMSG_SUBMIT_COMPLAIN");
+
+    SubmitComplainRequest request = ReadSubmitComplainRequest(recvData);
+
+    SF_LOG_DEBUG("network", "SUBMIT COMPLAINT: map %u, position %.3f %.3f %.3f %.3f, note %s",
+        request.mapId, request.positionX, request.positionY, request.positionZ, request.orientation, request.note.c_str());
 }
 
 void WorldSession::HandleRealmSplitOpcode(WorldPacket& recvData)

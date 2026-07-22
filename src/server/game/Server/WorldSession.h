@@ -961,6 +961,7 @@ public:                                                 // opcodes handlers
     void HandleCancelMountAuraOpcode(WorldPacket& recvData);
     void HandleSelfResOpcode(WorldPacket& recvData);
     void HandleComplainOpcode(WorldPacket& recvData);
+    void HandleSubmitComplainOpcode(WorldPacket& recvData);
     void HandleRequestPetInfoOpcode(WorldPacket& recvData);
 
     // Socket gem
