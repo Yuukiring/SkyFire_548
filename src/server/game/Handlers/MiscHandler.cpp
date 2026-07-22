@@ -486,6 +486,23 @@ ComplainRequest ReadComplainRequest(WorldPacket& recvData)
     return request;
 }
 
+void NormalizeSubmitComplaintNote(std::string& note)
+{
+    size_t const reportStart = note.rfind("Type: [");
+    if (reportStart != std::string::npos)
+        note.erase(0, reportStart);
+
+    for (size_t i = 0; i < note.size(); ++i)
+    {
+        uint8 const character = static_cast<uint8>(note[i]);
+        if (character < 0x20 || character == 0x7F)
+        {
+            note.erase(i);
+            break;
+        }
+    }
+}
+
 SubmitComplainRequest ReadSubmitComplainRequest(WorldPacket& recvData)
 {
     SubmitComplainRequest request = SubmitComplainRequest();
@@ -510,6 +527,7 @@ SubmitComplainRequest ReadSubmitComplainRequest(WorldPacket& recvData)
         {
             recvData.rpos(i);
             recvData >> request.note;
+            NormalizeSubmitComplaintNote(request.note);
             break;
         }
     }
